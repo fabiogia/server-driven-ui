@@ -11,23 +11,11 @@ import pytest
 from agent.agente import AgenteFalhou, gerar_bloco
 from agent.contexto import montar_instrucoes, schema_para_modelo
 from compiler.compilador import conectar_somente_leitura
+from modelo_falso import ModeloRoteirizado
 from render.montar_tela import montar_tela
 
 EXEMPLO = json.loads((Path(__file__).resolve().parent.parent / "grammar" / "exemplos"
                       / "01-faturamento-vs-meta-por-filial.json").read_text(encoding="utf-8"))
-
-
-class ModeloRoteirizado:
-    """Devolve respostas pré-definidas, uma por chamada, e guarda o que recebeu."""
-
-    def __init__(self, *respostas):
-        self.respostas = list(respostas)
-        self.chamadas = []
-
-    def gerar(self, instrucoes, conversa, schema):
-        self.chamadas.append(copy.deepcopy(conversa))
-        r = self.respostas.pop(0)
-        return r if isinstance(r, str) else json.dumps(r, ensure_ascii=False)
 
 
 def com_erro_de_nome() -> dict:

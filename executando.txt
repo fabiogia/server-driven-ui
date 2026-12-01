@@ -24,3 +24,17 @@ Diferenças em relação ao Windows:
 python3 -m venv .venv && source .venv/bin/activate
 python3 -m pip install -r requirements.txt
 - Modelo do Gemini: dá para fixá-lo do mesmo jeito: export GEMINI_MODEL="gemini-3.5-flash-lite"
+
+---------------------------
+Executando a aplicação web:
+---------------------------
+
+frontend:
+    cd web ; npm install ; npm run dev
+
+backend:
+    Abra um segundo PowerShell e rode:
+    cd C:\fabio\desenv\projetos\server-driven-ui
+    python -m pip install -r requirements.txt      # só na primeira vez
+    $env:GEMINI_API_KEY = "sua-chave"              # para as perguntas à IA
+    python -m uvicorn api.app:app --reload

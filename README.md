@@ -80,6 +80,17 @@ python -m agent.perguntar "faturamento por segmento de cliente nos últimos 12 m
 
 Explicação em [docs/conversas/0014](docs/conversas/0014-etapa-5-agente-gemini.md).
 
+## App web: React + chat (Etapa 5b)
+
+Pergunta no chat (lateral direita) → API (IA + validador + engine) → o React desenha a tela a partir do JSON. O histórico fica em `db/historico.db`.
+
+```bash
+uvicorn api.app:app --reload                 # terminal 1, na raiz (exige GEMINI_API_KEY para perguntar)
+cd web && npm install && npm run dev         # terminal 2 → http://localhost:5173
+```
+
+Explicação em [docs/conversas/0019](docs/conversas/0019-app-react-com-chat.md).
+
 ## Registro das conversas
 
 Cada pergunta e resposta fica em `docs/conversas/`, um arquivo por interação.
@@ -104,3 +115,8 @@ Cada pergunta e resposta fica em `docs/conversas/`, um arquivo por interação.
 | [0016](docs/conversas/0016-gitignore.md) | Criação do .gitignore |
 | [0017](docs/conversas/0017-recuperacao-do-projeto-pelo-historico.md) | Recuperação do projeto a partir do histórico da conversa |
 | [0018](docs/conversas/0018-chave-gemini-no-macos.md) | Definir a GEMINI_API_KEY no macOS |
+| [0019](docs/conversas/0019-app-react-com-chat.md) | App web em React com chat e histórico |
+| [0020](docs/conversas/0020-erros-detalhados-no-app.md) | Exibir o erro completo no app (descrição e stack trace) |
+| [0021](docs/conversas/0021-como-subir-a-api-no-windows.md) | Como subir a API no Windows |
+| [0022](docs/conversas/0022-navegacao-com-url-e-voltar.md) | Navegação: URL por tela, Voltar e "← Início" |
+| [0023](docs/conversas/0023-guia-de-perguntas-na-pagina-inicial.md) | Guia "como fazer uma boa pergunta" na página inicial |
