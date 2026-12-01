@@ -1,0 +1,396 @@
+# =====================================================================
+# Catálogo Semântico — ERP de tecidos
+# =====================================================================
+# O catálogo traduz o banco (tabelas/colunas) para a linguagem do negócio.
+# É a ÚNICA fonte que o agente de IA enxerga: ele só pode pedir métricas
+# e dimensões que existem aqui. O compilador (etapa 3) usa este arquivo
+# para montar o SQL, incluindo os JOINs, que ninguém precisa escrever.
+#
+# Quatro blocos:
+#   parametros       -> valores informados na hora da consulta (ex.: data de referência)
+#   relacionamentos  -> como as tabelas se ligam (sempre N:1, "muitos para um")
+#   fatos            -> o que se mede; cada fato tem um GRÃO e suas MÉTRICAS
+#   dimensoes        -> por onde se olha (agrupa/filtra): filial, cliente, mês...
+#
+# Convenções no SQL:
+#   {data}            -> substituído pela coluna de data principal do fato
+#   :data_referencia  -> parâmetro nomeado, nunca concatenado no texto
+# =====================================================================
+
+versao: 1
+banco: db/erp_tecidos.db
+
+parametros:
+  data_referencia:
+    tipo: data
+    descricao: Data da posição do contas a receber (o "hoje" da análise)
+    padrao: "2026-12-01"
+
+# ---------------------------------------------------------------------
+# Relacionamentos N:1 — "cada <origem> aponta para UM <destino>".
+# O compilador só anda nesse sentido (do fato para as dimensões), assim
+# um JOIN nunca multiplica linhas do fato. Isso evita o erro clássico de
+# somar valor de venda junto com os itens e contar a venda duas vezes.
+# ---------------------------------------------------------------------
+relacionamentos:
+  - { de: venda.cliente_id,               para: cliente.id }
+  - { de: venda.filial_id,                para: filial.id }
+  - { de: venda.vendedor_id,              para: vendedor.id }
+  - { de: venda.condicao_pagamento_id,    para: condicao_pagamento.id }
+  - { de: venda_item.venda_id,            para: venda.id }
+  - { de: venda_item.rolo_id,             para: rolo.id }
+  - { de: rolo.nf_entrada_id,             para: nf_entrada.id }
+  - { de: rolo.fornecedor_id,             para: fornecedor.id }
+  - { de: rolo.categoria_id,              para: categoria_tecido.id }
+  - { de: titulo_receber.venda_id,        para: venda.id }
+  - { de: recebimento.titulo_id,          para: titulo_receber.id }
+  - { de: meta_venda.filial_id,           para: filial.id }
+  # Atenção: dois relacionamentos do banco ficam de fora de propósito, para
+  # existir um único caminho até cada tabela (por qual caminho juntar?):
+  #   titulo_receber.cliente_id -> cliente.id    (o cliente do título é o da venda)
+  #   nf_entrada.fornecedor_id  -> fornecedor.id (o fornecedor da NF é o do rolo)
+
+# ---------------------------------------------------------------------
+# Fatos: a "tabela que se mede". O grão diz o que é UMA linha.
+# Métricas só podem ser combinadas, na mesma consulta, com dimensões
+# alcançáveis a partir do fato delas pelos relacionamentos acima.
+# ---------------------------------------------------------------------
+fatos:
+
+  vendas:
+    tabela: venda
+    grao: uma venda (pedido)
+    data: venda.data_emissao
+    descricao: Pedidos de venda faturados ou cancelados
+    metricas:
+      faturamento:
+        rotulo: Faturamento
+        descricao: Soma do valor líquido das vendas faturadas
+        sql: SUM(CASE WHEN venda.status = 'FATURADA' THEN venda.valor_total END)
+        formato: moeda
+        sinonimos: [receita, vendas em R$, faturado]
+      quantidade_vendas:
+        rotulo: Nº de vendas
+        sql: COUNT(CASE WHEN venda.status = 'FATURADA' THEN 1 END)
+        formato: inteiro
+        sinonimos: [pedidos, número de pedidos]
+      ticket_medio:
+        rotulo: Ticket médio
+        descricao: Faturamento dividido pelo número de vendas faturadas
+        sql: AVG(CASE WHEN venda.status = 'FATURADA' THEN venda.valor_total END)
+        formato: moeda
+      desconto_concedido:
+        rotulo: Desconto concedido
+        sql: SUM(CASE WHEN venda.status = 'FATURADA' THEN venda.valor_desconto END)
+        formato: moeda
+      valor_cancelado:
+        rotulo: Valor cancelado
+        sql: SUM(CASE WHEN venda.status = 'CANCELADA' THEN venda.valor_total END)
+        formato: moeda
+      clientes_compradores:
+        rotulo: Clientes compradores
+        descricao: Quantidade de clientes distintos com venda faturada
+        sql: COUNT(DISTINCT CASE WHEN venda.status = 'FATURADA' THEN venda.cliente_id END)
+        formato: inteiro
+
+  itens_vendidos:
+    tabela: venda_item
+    grao: um corte (varejo) ou o restante inteiro (atacado) de UM rolo, dentro de uma venda
+    data: venda.data_emissao
+    filtro_fixo: venda.status = 'FATURADA'
+    descricao: >-
+      Itens das vendas faturadas; base para mix de produtos, margem, modalidade
+      (atacado/varejo), qualidade e fornecedor. Cada corte grava metros E quilos.
+    metricas:
+      receita_itens:
+        rotulo: Receita (itens)
+        descricao: Soma dos itens; igual ao faturamento, porém aberta por produto, rolo, modalidade...
+        sql: SUM(venda_item.valor_total)
+        formato: moeda
+        sinonimos: [faturamento por produto, venda por modalidade]
+      custo_mercadoria:
+        rotulo: Custo da mercadoria vendida
+        descricao: Custo proporcional ao peso cortado de cada rolo
+        sql: SUM(venda_item.custo_total)
+        formato: moeda
+        sinonimos: [CMV]
+      margem_bruta:
+        rotulo: Margem bruta
+        sql: SUM(venda_item.valor_total) - SUM(venda_item.custo_total)
+        formato: moeda
+        sinonimos: [lucro bruto]
+      margem_percentual:
+        rotulo: Margem %
+        sql: 1.0 - SUM(venda_item.custo_total) / NULLIF(SUM(venda_item.valor_total), 0)
+        formato: percentual
+      metros_vendidos:
+        rotulo: Metros vendidos
+        descricao: Comprimento cortado/entregue, qualquer que seja a unidade de venda
+        sql: SUM(venda_item.comprimento_cm) / 100.0
+        formato: decimal
+      kg_vendidos:
+        rotulo: Quilos vendidos
+        descricao: Peso cortado/entregue, qualquer que seja a unidade de venda
+        sql: SUM(venda_item.peso_g) / 1000.0
+        formato: decimal
+      rolos_atendidos:
+        rotulo: Rolos atendidos
+        descricao: Rolos físicos distintos que tiveram corte ou venda inteira
+        sql: COUNT(DISTINCT venda_item.rolo_id)
+        formato: inteiro
+      preco_medio_unitario:
+        rotulo: Preço médio (R$/unidade de venda)
+        descricao: R$ por metro ou por quilo. Só faz sentido separado por unidade de venda.
+        sql: >-
+          SUM(venda_item.valor_total) / NULLIF(SUM(CASE venda_item.unidade_venda
+            WHEN 'M' THEN venda_item.comprimento_cm / 100.0 ELSE venda_item.peso_g / 1000.0 END), 0)
+        formato: moeda
+        exige_dimensao_uma_de: [unidade_venda]
+
+  estoque_rolos:
+    tabela: rolo
+    grao: um rolo físico (= um item de NF de entrada = um SKU)
+    data: nf_entrada.data_entrada
+    descricao: >-
+      Posição ATUAL do estoque (saldo de hoje). A dimensão de tempo é a data de
+      entrada do rolo, útil para idade do estoque, não para "estoque em tal mês".
+    metricas:
+      rolos_em_estoque:
+        rotulo: Rolos em estoque
+        sql: COUNT(CASE WHEN rolo.peso_saldo_g > 0 THEN 1 END)
+        formato: inteiro
+      rolos_inteiros:
+        rotulo: Rolos inteiros (sem corte)
+        sql: COUNT(CASE WHEN rolo.peso_saldo_g > 0 AND rolo.peso_saldo_g = rolo.peso_inicial_g THEN 1 END)
+        formato: inteiro
+      metros_em_estoque:
+        rotulo: Metros em estoque
+        sql: SUM(rolo.comprimento_saldo_cm) / 100.0
+        formato: decimal
+      kg_em_estoque:
+        rotulo: Quilos em estoque
+        sql: SUM(rolo.peso_saldo_g) / 1000.0
+        formato: decimal
+      valor_estoque_custo:
+        rotulo: Valor do estoque (custo)
+        descricao: Custo do rolo proporcional ao peso que resta
+        sql: SUM(rolo.custo_total * rolo.peso_saldo_g * 1.0 / rolo.peso_inicial_g)
+        formato: moeda
+      rendimento_medio:
+        rotulo: Rendimento médio (m/kg)
+        descricao: Calculado (100000 / (gramatura × largura_cm)) sobre os rolos com saldo
+        sql: AVG(CASE WHEN rolo.peso_saldo_g > 0 THEN 100000.0 / (rolo.gramatura_g_m2 * rolo.largura_cm) END)
+        formato: decimal
+      # Preços do rolo: por rolo (dimensão codigo_rolo) é o valor exato; agrupado é a média.
+      # Atacado = digitado pelo usuário. Varejo = atacado + 10%, em centavos inteiros (igual à vw_rolo).
+      preco_atacado_m_vista:
+        rotulo: Atacado à vista (R$/m)
+        sql: AVG(rolo.preco_atacado_m_vista)
+        formato: moeda
+      preco_atacado_kg_vista:
+        rotulo: Atacado à vista (R$/kg)
+        sql: AVG(rolo.preco_atacado_kg_vista)
+        formato: moeda
+      preco_varejo_m_vista:
+        rotulo: Varejo à vista (R$/m)
+        sql: AVG(((CAST(ROUND(rolo.preco_atacado_m_vista * 100) AS INTEGER) * 11 + 5) / 10) / 100.0)
+        formato: moeda
+      preco_varejo_kg_vista:
+        rotulo: Varejo à vista (R$/kg)
+        sql: AVG(((CAST(ROUND(rolo.preco_atacado_kg_vista * 100) AS INTEGER) * 11 + 5) / 10) / 100.0)
+        formato: moeda
+
+  compras:
+    tabela: rolo
+    grao: um item da NF de entrada (= um rolo)
+    data: nf_entrada.data_entrada
+    descricao: >-
+      Entradas de mercadoria. Mesma tabela do estoque, outra pergunta: quanto entrou
+      (valores iniciais), e não quanto resta (saldo).
+    metricas:
+      valor_compras:
+        rotulo: Valor comprado
+        sql: SUM(rolo.custo_total)
+        formato: moeda
+        sinonimos: [compras, entradas]
+      rolos_comprados:
+        rotulo: Rolos comprados
+        sql: COUNT(*)
+        formato: inteiro
+      metros_comprados:
+        rotulo: Metros comprados
+        sql: SUM(rolo.comprimento_inicial_cm) / 100.0
+        formato: decimal
+      kg_comprados:
+        rotulo: Quilos comprados
+        sql: SUM(rolo.peso_inicial_g) / 1000.0
+        formato: decimal
+      custo_medio_unitario:
+        rotulo: Custo médio (R$/unidade da NF)
+        descricao: R$ por kg ou por metro, na unidade da NF. Só faz sentido separado por unidade de entrada.
+        sql: >-
+          SUM(rolo.custo_total) / NULLIF(SUM(CASE rolo.unidade_entrada
+            WHEN 'KG' THEN rolo.peso_inicial_g / 1000.0 ELSE rolo.comprimento_inicial_cm / 100.0 END), 0)
+        formato: moeda
+        exige_dimensao_uma_de: [unidade_entrada]
+
+  titulos:
+    tabela: titulo_receber
+    grao: uma parcela a receber de uma venda
+    data: titulo_receber.data_vencimento
+    filtro_fixo: titulo_receber.status <> 'CANCELADO'
+    descricao: Contas a receber geradas pelas vendas (posição na data de referência)
+    metricas:
+      valor_titulos:
+        rotulo: Valor dos títulos
+        sql: SUM(titulo_receber.valor_original)
+        formato: moeda
+      saldo_em_aberto:
+        rotulo: Saldo em aberto
+        sql: SUM(titulo_receber.valor_original - titulo_receber.valor_recebido)
+        formato: moeda
+        sinonimos: [a receber, carteira]
+      saldo_vencido:
+        rotulo: Saldo vencido
+        sql: SUM(CASE WHEN titulo_receber.data_vencimento < :data_referencia THEN titulo_receber.valor_original - titulo_receber.valor_recebido ELSE 0 END)
+        formato: moeda
+        sinonimos: [inadimplência, em atraso]
+      saldo_a_vencer:
+        rotulo: Saldo a vencer
+        sql: SUM(CASE WHEN titulo_receber.data_vencimento >= :data_referencia THEN titulo_receber.valor_original - titulo_receber.valor_recebido ELSE 0 END)
+        formato: moeda
+      titulos_vencidos:
+        rotulo: Nº de títulos vencidos
+        sql: COUNT(CASE WHEN titulo_receber.data_vencimento < :data_referencia AND titulo_receber.status IN ('ABERTO','PARCIAL') THEN 1 END)
+        formato: inteiro
+      percentual_inadimplencia:
+        rotulo: Inadimplência %
+        descricao: Saldo vencido sobre o valor dos títulos já vencidos
+        sql: >-
+          SUM(CASE WHEN titulo_receber.data_vencimento < :data_referencia THEN titulo_receber.valor_original - titulo_receber.valor_recebido ELSE 0 END)
+          / NULLIF(SUM(CASE WHEN titulo_receber.data_vencimento < :data_referencia THEN titulo_receber.valor_original ELSE 0 END), 0)
+        formato: percentual
+
+  recebimentos:
+    tabela: recebimento
+    grao: uma baixa (pagamento) de um título
+    data: recebimento.data_pagamento
+    descricao: Dinheiro que efetivamente entrou
+    metricas:
+      valor_recebido:
+        rotulo: Valor recebido
+        sql: SUM(recebimento.valor_pago)
+        formato: moeda
+        sinonimos: [entradas, recebido]
+      juros_recebidos:
+        rotulo: Juros recebidos
+        sql: SUM(recebimento.valor_juros)
+        formato: moeda
+      dias_medio_recebimento:
+        rotulo: Prazo médio de atraso (dias)
+        descricao: Média de dias entre o vencimento e o pagamento (negativo = antecipado)
+        sql: AVG(julianday(recebimento.data_pagamento) - julianday(titulo_receber.data_vencimento))
+        formato: decimal
+
+  metas:
+    tabela: meta_venda
+    grao: meta de uma filial em um mês
+    data: (meta_venda.ano_mes || '-01')
+    granularidade_tempo: mes   # meta é mensal: não existe "meta por dia"
+    descricao: Metas mensais de faturamento por filial
+    metricas:
+      meta_faturamento:
+        rotulo: Meta de faturamento
+        sql: SUM(meta_venda.valor_meta)
+        formato: moeda
+        sinonimos: [meta, objetivo]
+
+# ---------------------------------------------------------------------
+# Dimensões: "por onde olhar". Cada uma vem de UMA tabela. Ela é
+# compatível com um fato quando essa tabela é alcançável a partir dele
+# pelos relacionamentos. Dimensões de tempo usam {data}, que vira a data
+# principal do fato: "mês" da venda é o mês de emissão; "mês" do título
+# é o mês de vencimento.
+# ---------------------------------------------------------------------
+dimensoes:
+
+  # -- tempo (relativo ao fato)
+  # granularidade: um fato com granularidade_tempo = mes não aceita "dia".
+  # formato: como o valor aparece (e como deve ser escrito num filtro).
+  dia:        { rotulo: Dia,       tipo: tempo, granularidade: dia, formato_valor: AAAA-MM-DD, sql: "date({data})" }
+  mes:        { rotulo: Mês,       tipo: tempo, granularidade: mes, formato_valor: AAAA-MM,    sql: "strftime('%Y-%m', {data})" }
+  trimestre:  { rotulo: Trimestre, tipo: tempo, granularidade: trimestre, formato_valor: AAAA-Tn, sql: "strftime('%Y', {data}) || '-T' || ((CAST(strftime('%m', {data}) AS INTEGER) + 2) / 3)" }
+  ano:        { rotulo: Ano,       tipo: tempo, granularidade: ano, formato_valor: AAAA, sql: "strftime('%Y', {data})" }
+
+  # -- estrutura comercial
+  filial:     { rotulo: Filial,   tabela: filial,   sql: filial.nome }
+  regiao:     { rotulo: Região,   tabela: filial,   sql: filial.regiao, valores: [Norte, Nordeste, Centro-Oeste, Sudeste, Sul] }
+  uf_filial:  { rotulo: UF da filial, tabela: filial, sql: filial.uf }
+  vendedor:   { rotulo: Vendedor, tabela: vendedor, sql: vendedor.nome }
+
+  # -- cliente
+  cliente:       { rotulo: Cliente,          tabela: cliente, sql: cliente.nome }
+  segmento:      { rotulo: Segmento do cliente, tabela: cliente, sql: cliente.segmento,
+                   valores: [Confecção, Varejo de tecidos, Tapeçaria e decoração, Uniformes, Costureira autônoma, Ateliê] }
+  tipo_pessoa:   { rotulo: Tipo de pessoa,   tabela: cliente, sql: cliente.tipo_pessoa, valores: [PF, PJ] }
+  uf_cliente:    { rotulo: UF do cliente,    tabela: cliente, sql: cliente.uf }
+  cidade_cliente: { rotulo: Cidade do cliente, tabela: cliente, sql: cliente.cidade }
+
+  # -- produto e rolo
+  # Rolo = item da NF = SKU (fornecedor + código do item). Descrição = a da NF do fornecedor.
+  produto:        { rotulo: Produto (descrição da NF), tabela: rolo, sql: rolo.descricao }
+  codigo_sku:     { rotulo: SKU, tabela: rolo, sql: "fornecedor.codigo || '-' || rolo.codigo_item" }
+  codigo_rolo:    { rotulo: Código do rolo, tabela: rolo, sql: rolo.codigo }
+  fornecedor:     { rotulo: Fornecedor, tabela: fornecedor, sql: fornecedor.razao_social }
+  categoria:      { rotulo: Categoria de tecido, tabela: categoria_tecido, sql: categoria_tecido.nome }
+  qualidade:
+    rotulo: Qualidade
+    tabela: rolo
+    descricao: Texto livre digitado na entrada (1A, 2A, LI...).
+    sql: rolo.qualidade
+  grupo_venda:
+    rotulo: Grupo (descrição + qualidade)
+    tabela: rolo
+    descricao: Como os rolos são apresentados ao cliente
+    sql: "rolo.descricao || ' — ' || rolo.qualidade"
+  situacao_rolo:
+    rotulo: Situação do rolo
+    tabela: rolo
+    sql: >-
+      CASE WHEN rolo.peso_saldo_g = 0 THEN 'ESGOTADO'
+           WHEN rolo.peso_saldo_g = rolo.peso_inicial_g THEN 'INTEIRO'
+           ELSE 'CORTADO' END
+    valores: [INTEIRO, CORTADO, ESGOTADO]
+  etiqueta:
+    rotulo: Etiqueta
+    tabela: rolo
+    descricao: Entrada ainda editável (pendente) ou travada (impressa)
+    sql: "CASE WHEN rolo.etiqueta_impressa_em IS NULL THEN 'PENDENTE' ELSE 'IMPRESSA' END"
+    valores: [PENDENTE, IMPRESSA]
+  unidade_entrada: { rotulo: Unidade de entrada (NF), tabela: rolo, sql: rolo.unidade_entrada, valores: [KG, M] }
+
+  # -- item de venda
+  modalidade:     { rotulo: Modalidade, tabela: venda_item, sql: venda_item.modalidade, valores: [ATACADO, VAREJO] }
+  unidade_venda:  { rotulo: Unidade de venda, tabela: venda_item, sql: venda_item.unidade_venda, valores: [KG, M] }
+
+  # -- venda / cobrança
+  condicao_pagamento: { rotulo: Condição de pagamento, tabela: condicao_pagamento, sql: condicao_pagamento.descricao }
+  forma_cobranca:     { rotulo: Forma de cobrança, tabela: venda, sql: venda.forma_cobranca, valores: [BOLETO, PIX, CARTAO, DINHEIRO] }
+  status_venda:       { rotulo: Status da venda, tabela: venda, sql: venda.status, valores: [FATURADA, CANCELADA] }
+
+  # -- contas a receber
+  status_titulo: { rotulo: Status do título, tabela: titulo_receber, sql: titulo_receber.status, valores: [ABERTO, PARCIAL, PAGO, CANCELADO] }
+  faixa_atraso:
+    rotulo: Faixa de atraso
+    tabela: titulo_receber
+    descricao: Aging do saldo em aberto na data de referência
+    sql: >-
+      CASE
+        WHEN titulo_receber.status IN ('PAGO','CANCELADO') THEN 'Quitado'
+        WHEN titulo_receber.data_vencimento >= :data_referencia THEN 'A vencer'
+        WHEN julianday(:data_referencia) - julianday(titulo_receber.data_vencimento) <= 30 THEN '01-30 dias'
+        WHEN julianday(:data_referencia) - julianday(titulo_receber.data_vencimento) <= 60 THEN '31-60 dias'
+        WHEN julianday(:data_referencia) - julianday(titulo_receber.data_vencimento) <= 90 THEN '61-90 dias'
+        ELSE '90+ dias'
+      END
+    valores: [A vencer, 01-30 dias, 31-60 dias, 61-90 dias, 90+ dias, Quitado]

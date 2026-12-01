@@ -1,0 +1,23 @@
+{
+  "versao": 1,
+  "titulo": "Rolos disponíveis — Tricoline liso azul marinho",
+  "descricao": "Tela de venda: o cliente vê cada rolo do grupo com saldo, rendimento e preço, e calcula metros <-> quilos antes de escolher.",
+  "consultas": {
+    "rolos": {
+      "metricas": ["metros_em_estoque", "kg_em_estoque", "rendimento_medio",
+                   "preco_varejo_m_vista", "preco_varejo_kg_vista"],
+      "dimensoes": ["codigo_rolo", "grupo_venda"],
+      "filtros": [
+        { "dimensao": "produto", "operador": "contem", "valor": "TRICOLINE LISO AZUL MARINHO" },
+        { "dimensao": "situacao_rolo", "operador": "diferente", "valor": "ESGOTADO" }
+      ],
+      "ordenacao": [{ "campo": "grupo_venda", "direcao": "asc" }, { "campo": "metros_em_estoque", "direcao": "desc" }],
+      "limite": 24
+    }
+  },
+  "view": {
+    "widgets": [
+      { "tipo": "ficha_rolo", "consulta": "rolos" }
+    ]
+  }
+}

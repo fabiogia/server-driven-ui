@@ -1,0 +1,36 @@
+{
+  "versao": 1,
+  "titulo": "Faturamento x meta por filial — últimos 6 meses",
+  "descricao": "Pedido original: 'Quero ver o faturamento por filial comparado com a meta nos últimos 6 meses, destacado por região.'",
+  "consultas": {
+    "totais": {
+      "metricas": ["faturamento", "meta_faturamento", "quantidade_vendas", "ticket_medio"],
+      "periodo": { "tipo": "relativo", "unidade": "mes", "quantidade": 6 }
+    },
+    "fat_meta_total": {
+      "metricas": ["faturamento", "meta_faturamento"],
+      "dimensoes": ["regiao", "filial"],
+      "periodo": { "tipo": "relativo", "unidade": "mes", "quantidade": 6 },
+      "ordenacao": [{ "campo": "faturamento", "direcao": "desc" }]
+    },
+    "fat_mensal": {
+      "metricas": ["faturamento"],
+      "dimensoes": ["filial", "mes"],
+      "periodo": { "tipo": "relativo", "unidade": "mes", "quantidade": 6 }
+    }
+  },
+  "view": {
+    "widgets": [
+      { "tipo": "kpi", "consulta": "totais", "metrica": "faturamento", "comparar_com": "meta_faturamento",
+        "titulo": "Faturamento x meta (6 meses)", "largura": 2 },
+      { "tipo": "kpi", "consulta": "totais", "metrica": "quantidade_vendas" },
+      { "tipo": "kpi", "consulta": "totais", "metrica": "ticket_medio" },
+      { "tipo": "barras", "consulta": "fat_meta_total", "eixo": "filial",
+        "series": ["faturamento", "meta_faturamento"], "cor_por": "regiao",
+        "titulo": "Realizado x meta por filial (bolinha = região)" },
+      { "tipo": "linhas", "consulta": "fat_mensal", "eixo": "mes", "series": ["faturamento"], "quebra": "filial",
+        "titulo": "Faturamento mensal por filial" },
+      { "tipo": "tabela", "consulta": "fat_meta_total", "titulo": "Detalhe por região e filial" }
+    ]
+  }
+}

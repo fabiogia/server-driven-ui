@@ -1,0 +1,104 @@
+{
+  "versao": 1,
+  "titulo": "Margem por categoria, modalidade e qualidade — 2026",
+  "descricao": "Outro ponto de vista: quais tecidos dão mais margem, no atacado e no varejo, e quanto a qualidade do rolo pesa no preço. Só pessoa jurídica.",
+  "consultas": {
+    "margem_categoria_modalidade": {
+      "metricas": [
+        "receita_itens",
+        "margem_bruta",
+        "margem_percentual"
+      ],
+      "dimensoes": [
+        "categoria",
+        "modalidade"
+      ],
+      "filtros": [
+        {
+          "dimensao": "tipo_pessoa",
+          "operador": "igual",
+          "valor": "PJ"
+        }
+      ],
+      "periodo": {
+        "tipo": "absoluto",
+        "de": "2026-01-01",
+        "ate": "2026-11-30"
+      },
+      "ordenacao": [
+        {
+          "campo": "receita_itens",
+          "direcao": "desc"
+        }
+      ],
+      "limite": 30
+    },
+    "preco_por_qualidade": {
+      "metricas": [
+        "preco_medio_unitario",
+        "metros_vendidos",
+        "kg_vendidos"
+      ],
+      "dimensoes": [
+        "unidade_venda",
+        "qualidade"
+      ],
+      "filtros": [
+        {
+          "dimensao": "qualidade",
+          "operador": "em",
+          "valores": [
+            "1A",
+            "2A",
+            "LI"
+          ]
+        }
+      ],
+      "periodo": {
+        "tipo": "absoluto",
+        "de": "2026-01-01",
+        "ate": "2026-11-30"
+      },
+      "ordenacao": [
+        {
+          "campo": "unidade_venda",
+          "direcao": "asc"
+        },
+        {
+          "campo": "preco_medio_unitario",
+          "direcao": "desc"
+        }
+      ]
+    }
+  },
+  "view": {
+    "widgets": [
+      {
+        "tipo": "barras",
+        "consulta": "margem_categoria_modalidade",
+        "eixo": "categoria",
+        "series": [
+          "receita_itens"
+        ],
+        "quebra": "modalidade",
+        "empilhar": true,
+        "titulo": "Receita por categoria (atacado + varejo)"
+      },
+      {
+        "tipo": "barras",
+        "consulta": "preco_por_qualidade",
+        "eixo": "qualidade",
+        "series": [
+          "preco_medio_unitario"
+        ],
+        "quebra": "unidade_venda",
+        "titulo": "Preço médio por qualidade (R$/m e R$/kg)"
+      },
+      {
+        "tipo": "tabela",
+        "consulta": "margem_categoria_modalidade",
+        "titulo": "Margem por categoria e modalidade"
+      }
+    ]
+  }
+}

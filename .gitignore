@@ -1,0 +1,26 @@
+# Banco SQLite gerado por db/gerar_dados.py (recriável: python -m db.gerar_dados)
+db/erp_tecidos.db
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Saídas geradas (páginas HTML dos exemplos e do agente)
+saida/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Segredos (ex.: GEMINI_API_KEY)
+.env
+.env.*
+
+# Editores e sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,98 @@
+{
+  "versao": 1,
+  "titulo": "Estoque de rolos — como o cliente vê (descrição + qualidade)",
+  "descricao": "Posição atual do estoque agrupada como na vitrine, e compras dos últimos 3 meses por fornecedor.",
+  "consultas": {
+    "vitrine": {
+      "metricas": [
+        "rolos_em_estoque",
+        "rolos_inteiros",
+        "metros_em_estoque",
+        "kg_em_estoque"
+      ],
+      "dimensoes": [
+        "categoria",
+        "grupo_venda"
+      ],
+      "filtros": [
+        {
+          "dimensao": "situacao_rolo",
+          "operador": "diferente",
+          "valor": "ESGOTADO"
+        }
+      ],
+      "ordenacao": [
+        {
+          "campo": "metros_em_estoque",
+          "direcao": "desc"
+        }
+      ],
+      "limite": 50
+    },
+    "valor_estoque_fornecedor": {
+      "metricas": [
+        "valor_estoque_custo",
+        "rolos_em_estoque"
+      ],
+      "dimensoes": [
+        "fornecedor"
+      ],
+      "ordenacao": [
+        {
+          "campo": "valor_estoque_custo",
+          "direcao": "desc"
+        }
+      ]
+    },
+    "compras_recentes": {
+      "metricas": [
+        "valor_compras",
+        "rolos_comprados",
+        "custo_medio_unitario"
+      ],
+      "dimensoes": [
+        "fornecedor",
+        "unidade_entrada"
+      ],
+      "periodo": {
+        "tipo": "relativo",
+        "unidade": "mes",
+        "quantidade": 3
+      },
+      "ordenacao": [
+        {
+          "campo": "valor_compras",
+          "direcao": "desc"
+        }
+      ]
+    }
+  },
+  "view": {
+    "widgets": [
+      {
+        "tipo": "barras",
+        "consulta": "valor_estoque_fornecedor",
+        "eixo": "fornecedor",
+        "series": [
+          "valor_estoque_custo"
+        ]
+      },
+      {
+        "tipo": "barras",
+        "consulta": "compras_recentes",
+        "eixo": "fornecedor",
+        "series": [
+          "valor_compras"
+        ],
+        "quebra": "unidade_entrada",
+        "empilhar": true,
+        "titulo": "Compras dos últimos 3 meses (KG x M)"
+      },
+      {
+        "tipo": "tabela",
+        "consulta": "vitrine",
+        "titulo": "Vitrine: estoque por grupo (descrição + qualidade)"
+      }
+    ]
+  }
+}

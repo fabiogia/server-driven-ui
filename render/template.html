@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITULO__</title>
+<style>
+  /* ------------------------------------------------------------ tokens (claro / escuro) */
+  :root {
+    --fundo: #f6f7f9; --cartao: #ffffff; --texto: #1d2330; --suave: #5f6b7a; --linha: #e3e7ed;
+    --destaque: #2f6fdf; --ok: #1f8a4c; --alerta: #c0392b; --grade: #eef1f5;
+    --s1: #2f6fdf; --s2: #e8833a; --s3: #2a9d8f; --s4: #b5477b; --s5: #7a5cc4; --s6: #c9a227; --s7: #5c8a3a; --s8: #8a5a44;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --fundo: #12151b; --cartao: #1b2029; --texto: #e6e9ef; --suave: #9aa5b4; --linha: #2c3340;
+      --destaque: #6c9cf0; --ok: #4cc283; --alerta: #ef6f62; --grade: #232a35;
+      --s1: #6c9cf0; --s2: #f0a062; --s3: #4cc2b3; --s4: #e07aa8; --s5: #a58ef0; --s6: #e3c35a; --s7: #8cbf62; --s8: #c08a70;
+    }
+  }
+  :root[data-theme="dark"] {
+    --fundo: #12151b; --cartao: #1b2029; --texto: #e6e9ef; --suave: #9aa5b4; --linha: #2c3340;
+    --destaque: #6c9cf0; --ok: #4cc283; --alerta: #ef6f62; --grade: #232a35;
+    --s1: #6c9cf0; --s2: #f0a062; --s3: #4cc2b3; --s4: #e07aa8; --s5: #a58ef0; --s6: #e3c35a; --s7: #8cbf62; --s8: #c08a70;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--texto);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 20px 16px 8px; max-width: 1280px; margin: 0 auto; }
+  header h1 { margin: 0 0 4px; font-size: 22px; }
+  header p { margin: 0; color: var(--suave); }
+  main { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px;
+         padding: 12px 16px 24px; max-width: 1280px; margin: 0 auto; }
+  .w { background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; padding: 14px; min-width: 0; }
+  .w h2 { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
+  .l1 { grid-column: span 1; } .l2 { grid-column: span 2; } .l3 { grid-column: span 3; } .l4 { grid-column: span 4; }
+  @media (max-width: 900px) { main { grid-template-columns: repeat(2, minmax(0, 1fr)); } .l3, .l4 { grid-column: span 2; } }
+  @media (max-width: 560px) { main { grid-template-columns: minmax(0, 1fr); } .l1, .l2, .l3, .l4 { grid-column: span 1; } }
+  .rodape { color: var(--suave); font-size: 11px; margin-top: 8px; }
+  .aviso { color: var(--alerta); }
+  /* kpi */
+  .kpi-valor { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+  .kpi-comp { margin-top: 6px; color: var(--suave); }
+  .barra-meta { height: 6px; background: var(--grade); border-radius: 3px; margin-top: 8px; overflow: hidden; }
+  .barra-meta > div { height: 100%; border-radius: 3px; }
+  /* gráficos */
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  svg text { fill: var(--suave); font-size: 11px; }
+  .legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 12px; color: var(--suave); }
+  .legenda span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px;
+                          margin-right: 5px; vertical-align: -1px; background: var(--c); }
+  /* tabela */
+  .rolagem { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--linha); text-align: left; white-space: nowrap; }
+  th { color: var(--suave); font-weight: 600; cursor: pointer; user-select: none; white-space: normal;
+       vertical-align: bottom; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  /* ficha do rolo */
+  .fichas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .ficha { border: 1px solid var(--linha); border-radius: 8px; padding: 12px; }
+  .ficha .cod { font-weight: 700; } .ficha .grupo { color: var(--suave); font-size: 12px; margin-bottom: 8px; }
+  .ficha dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0 0 10px; font-size: 13px; }
+  .ficha dt { color: var(--suave); } .ficha dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .calc { border-top: 1px dashed var(--linha); padding-top: 8px; font-size: 13px; }
+  .calc label { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; }
+  .calc input { width: 90px; padding: 4px 6px; border: 1px solid var(--linha); border-radius: 6px;
+                background: var(--fundo); color: var(--texto); }
+  details { max-width: 1280px; margin: 0 auto 24px; padding: 0 16px; color: var(--suave); }
+  details pre { background: var(--cartao); border: 1px solid var(--linha); border-radius: 8px; padding: 12px;
+                overflow: auto; max-height: 400px; font-size: 12px; color: var(--texto); }
+</style>
+</head>
+<body>
+<header><h1 id="titulo"></h1><p id="descricao"></p></header>
+<main id="tela"></main>
+<details><summary>Ver o JSON da tela (o que o servidor enviou)</summary><pre id="json"></pre></details>
+
+<script id="dados-tela" type="application/json">__TELA_JSON__</script>
+<script>
+"use strict";
+// =====================================================================
+// Renderizador SDUI genérico. Só conhece o contrato do JSON de tela:
+//   { titulo, descricao, widgets: [{ tipo, titulo, largura, ..., dados: {colunas, linhas} }] }
+// Não sabe nada de SQL, tabelas ou catálogo. Um tipo novo de widget é
+// uma função nova em RENDERIZADORES; tipo desconhecido vira aviso.
+// =====================================================================
+const tela = JSON.parse(document.getElementById("dados-tela").textContent);
+const CORES = ["--s1", "--s2", "--s3", "--s4", "--s5", "--s6", "--s7", "--s8"].map(v => `var(${v})`);
+const NS = "http://www.w3.org/2000/svg";
+
+// ------------------------------------------------------------ formatação pt-BR
+const NF = {
+  moeda: new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }),
+  percentual: new Intl.NumberFormat("pt-BR", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+  inteiro: new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 }),
+  decimal: new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 3 }),
+  compacto: new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 }),
+};
+function fmt(v, formato) {
+  if (v === null || v === undefined) return "—";
+  return (NF[formato] || { format: x => String(x) }).format(v);
+}
+function fmtCurto(v, formato) {
+  if (v === null || v === undefined) return "";
+  if (formato === "percentual") return NF.percentual.format(v);
+  return (formato === "moeda" ? "R$ " : "") + NF.compacto.format(v);
+}
+
+// ------------------------------------------------------------ utilitários
+const el = (tag, attrs = {}, ...filhos) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k === "class" ? (e.className = v) : e.setAttribute(k, v);
+  for (const f of filhos) e.append(f);
+  return e;
+};
+const svgEl = (tag, attrs = {}) => {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  return e;
+};
+const indice = (dados) => Object.fromEntries(dados.colunas.map((c, i) => [c.nome, i]));
+const coluna = (dados, nome) => dados.colunas.find(c => c.nome === nome);
+const unicos = (arr) => [...new Set(arr)];
+function legenda(itens) {
+  const d = el("div", { class: "legenda" });
+  itens.forEach(([txt, cor]) => { const s = el("span", {}, txt); s.style.setProperty("--c", cor); d.append(s); });
+  return d;
+}
+
+/** Organiza linhas em categorias (eixo) × chaves (séries ou valores da quebra). */
+function series(w) {
+  const d = w.dados, ix = indice(d);
+  const cats = unicos(d.linhas.map(l => l[ix[w.eixo]]));
+  let chaves, valor, formato, rotuloChave;
+  if (w.quebra) {
+    chaves = unicos(d.linhas.map(l => l[ix[w.quebra]]));
+    const m = w.series[0];
+    formato = coluna(d, m).formato;
+    const mapa = new Map(d.linhas.map(l => [l[ix[w.eixo]] + "\u0000" + l[ix[w.quebra]], l[ix[m]]]));
+    valor = (cat, k) => mapa.get(cat + "\u0000" + k) ?? null;
+    rotuloChave = k => String(k);
+  } else {
+    chaves = w.series;
+    formato = coluna(d, w.series[0]).formato;
+    const porCat = new Map(d.linhas.map(l => [l[ix[w.eixo]], l]));
+    valor = (cat, k) => porCat.get(cat)?.[ix[k]] ?? null;
+    rotuloChave = k => coluna(d, k).rotulo;
+  }
+  const corDe = {}; chaves.forEach((k, i) => corDe[k] = CORES[i % CORES.length]);
+  let corCat = null, legendaCat = [];
+  if (w.cor_por) {  // destaca categorias pela cor de outra dimensão (ex.: filial colorida pela região)
+    const grupos = unicos(d.linhas.map(l => l[ix[w.cor_por]]));
+    const corGrupo = Object.fromEntries(grupos.map((g, i) => [g, CORES[(i + 3) % CORES.length]]));
+    const grupoDe = new Map(d.linhas.map(l => [l[ix[w.eixo]], l[ix[w.cor_por]]]));
+    corCat = cat => corGrupo[grupoDe.get(cat)];
+    legendaCat = grupos.map(g => [String(g), corGrupo[g]]);
+  }
+  return { cats, chaves, valor, formato, rotuloChave, corDe, corCat, legendaCat };
+}
+
+// ------------------------------------------------------------ widgets
+const RENDERIZADORES = {
+
+  kpi(w, corpo) {
+    const d = w.dados, ix = indice(d), linha = d.linhas[0] || [];
+    const col = coluna(d, w.metrica), v = linha[ix[w.metrica]];
+    corpo.append(el("div", { class: "kpi-valor" }, fmt(v, col.formato)));
+    if (w.comparar_com) {
+      const ref = linha[ix[w.comparar_com]], pct = ref ? v / ref : null;
+      const cor = pct === null ? "var(--suave)" : pct >= 1 ? "var(--ok)" : "var(--alerta)";
+      const comp = el("div", { class: "kpi-comp" },
+        `${pct === null ? "—" : NF.percentual.format(pct)} de ${coluna(d, w.comparar_com).rotulo.toLowerCase()} `
+        + `(${fmt(ref, coluna(d, w.comparar_com).formato)})`);
+      const barra = el("div", { class: "barra-meta" }, el("div"));
+      barra.firstChild.style.width = `${Math.min(100, (pct || 0) * 100)}%`;
+      barra.firstChild.style.background = cor;
+      corpo.append(comp, barra);
+    }
+  },
+
+  barras(w, corpo) {
+    const s = series(w);
+    const empilhar = !!w.empilhar && s.chaves.length > 1;
+    const alturaBarra = 16, gap = 10, rotuloLarg = 190, largura = 640, valorLarg = 70;
+    const porCat = empilhar ? 1 : s.chaves.length;
+    const alturaCat = porCat * alturaBarra + gap;
+    const total = c => s.chaves.reduce((a, k) => a + (s.valor(c, k) || 0), 0);
+    const max = Math.max(1e-9, ...s.cats.map(c => empilhar ? total(c) : Math.max(...s.chaves.map(k => s.valor(c, k) || 0))));
+    const util = largura - rotuloLarg - valorLarg;
+    const svg = svgEl("svg", { viewBox: `0 0 ${largura} ${s.cats.length * alturaCat}`, role: "img" });
+    s.cats.forEach((c, i) => {
+      const y0 = i * alturaCat;
+      const meio = y0 + (porCat * alturaBarra) / 2;
+      const txt = svgEl("text", { x: rotuloLarg - (s.corCat ? 20 : 8), y: meio + 4, "text-anchor": "end" });
+      const nome = String(c);
+      txt.textContent = nome.length > 28 ? nome.slice(0, 27) + "…" : nome;
+      svg.append(txt);
+      if (s.corCat) svg.append(svgEl("circle", { cx: rotuloLarg - 10, cy: meio, r: 5, fill: s.corCat(c) }));
+      let x = rotuloLarg;
+      s.chaves.forEach((k, j) => {
+        const v = s.valor(c, k) || 0, w_ = (v / max) * util;
+        const y = empilhar ? y0 : y0 + j * alturaBarra;
+        const cor = s.chaves.length === 1 && s.corCat ? s.corCat(c) : s.corDe[k];
+        const r = svgEl("rect", { x: empilhar ? x : rotuloLarg, y, width: Math.max(0, w_), height: alturaBarra - 3, rx: 3, fill: cor });
+        const t = svgEl("title"); t.textContent = `${nome} · ${s.rotuloChave(k)}: ${fmt(s.valor(c, k), s.formato)}`;
+        r.append(t); svg.append(r);
+        if (!empilhar) {
+          const tv = svgEl("text", { x: rotuloLarg + w_ + 5, y: y + alturaBarra - 6 });
+          tv.textContent = fmtCurto(s.valor(c, k), s.formato); svg.append(tv);
+        }
+        x += empilhar ? w_ : 0;
+      });
+      if (empilhar) {
+        const tv = svgEl("text", { x: x + 5, y: y0 + alturaBarra - 6 }); tv.textContent = fmtCurto(total(c), s.formato); svg.append(tv);
+      }
+    });
+    corpo.append(svg);
+    const leg = s.chaves.length > 1 ? s.chaves.map(k => [s.rotuloChave(k), s.corDe[k]]) : [];
+    if (leg.length || s.legendaCat.length) corpo.append(legenda([...leg, ...s.legendaCat]));
+  },
+
+  linhas(w, corpo) {
+    const s = series(w);
+    const cats = [...s.cats].sort();  // eixo de tempo: ordem cronológica
+    const L = 640, A = 260, m = { e: 64, d: 12, t: 10, b: 28 };
+    const vals = cats.flatMap(c => s.chaves.map(k => s.valor(c, k))).filter(v => v !== null);
+    const max = Math.max(1e-9, ...vals);
+    const x = i => m.e + (cats.length === 1 ? 0.5 : i / (cats.length - 1)) * (L - m.e - m.d);
+    const y = v => A - m.b - (v / max) * (A - m.t - m.b);
+    const svg = svgEl("svg", { viewBox: `0 0 ${L} ${A}`, role: "img" });
+    for (let g = 0; g <= 4; g++) {  // grade horizontal
+      const v = (max * g) / 4, yy = y(v);
+      svg.append(svgEl("line", { x1: m.e, x2: L - m.d, y1: yy, y2: yy, stroke: "var(--grade)" }));
+      const t = svgEl("text", { x: m.e - 6, y: yy + 4, "text-anchor": "end" }); t.textContent = fmtCurto(v, s.formato); svg.append(t);
+    }
+    const passo = Math.ceil(cats.length / 8);
+    cats.forEach((c, i) => {
+      if (i % passo) return;
+      const t = svgEl("text", { x: x(i), y: A - 8, "text-anchor": "middle" }); t.textContent = c; svg.append(t);
+    });
+    s.chaves.forEach(k => {
+      const pts = cats.map((c, i) => [i, s.valor(c, k)]).filter(([, v]) => v !== null);
+      svg.append(svgEl("polyline", { points: pts.map(([i, v]) => `${x(i)},${y(v)}`).join(" "),
+        fill: "none", stroke: s.corDe[k], "stroke-width": 2, "stroke-linejoin": "round" }));
+      pts.forEach(([i, v]) => {
+        const p = svgEl("circle", { cx: x(i), cy: y(v), r: 3, fill: s.corDe[k] });
+        const t = svgEl("title"); t.textContent = `${cats[i]} · ${s.rotuloChave(k)}: ${fmt(v, s.formato)}`;
+        p.append(t); svg.append(p);
+      });
+    });
+    corpo.append(svg, legenda(s.chaves.map(k => [s.rotuloChave(k), s.corDe[k]])));
+  },
+
+  tabela(w, corpo) {
+    const d = w.dados, ix = indice(d);
+    const cols = (w.colunas || d.colunas.map(c => c.nome)).map(n => coluna(d, n));
+    let linhas = [...d.linhas], ordem = null;
+    const tabela = el("table"), thead = el("thead"), tbody = el("tbody");
+    const tr = el("tr");
+    cols.forEach(c => {
+      const th = el("th", { class: c.papel === "metrica" ? "num" : "" }, c.rotulo);
+      th.title = "Clique para ordenar";
+      th.onclick = () => {  // ordenação no próprio front, sem nova consulta
+        ordem = ordem && ordem.c === c.nome && ordem.dir === -1 ? { c: c.nome, dir: 1 } : { c: c.nome, dir: -1 };
+        linhas.sort((a, b) => (a[ix[c.nome]] > b[ix[c.nome]] ? 1 : a[ix[c.nome]] < b[ix[c.nome]] ? -1 : 0) * ordem.dir);
+        preencher();
+      };
+      tr.append(th);
+    });
+    thead.append(tr);
+    const preencher = () => {
+      tbody.replaceChildren(...linhas.slice(0, 200).map(l => el("tr", {}, ...cols.map(c =>
+        el("td", { class: c.papel === "metrica" ? "num" : "" }, c.papel === "metrica" ? fmt(l[ix[c.nome]], c.formato) : String(l[ix[c.nome]] ?? "—"))))));
+    };
+    preencher();
+    tabela.append(thead, tbody);
+    corpo.append(el("div", { class: "rolagem" }, tabela));
+    if (d.linhas.length > 200) corpo.append(el("div", { class: "rodape" }, `Mostrando 200 de ${d.linhas.length} linhas.`));
+  },
+
+  ficha_rolo(w, corpo) {
+    // Apresenta o rolo ao cliente: saldo, rendimento (calculado) e calculadora metro <-> kg.
+    const d = w.dados, ix = indice(d), grade = el("div", { class: "fichas" });
+    const metricas = d.colunas.filter(c => c.papel === "metrica");
+    const outrasDims = d.colunas.filter(c => c.papel === "dimensao" && c.nome !== "codigo_rolo");
+    d.linhas.forEach(l => {
+      const v = n => (n in ix ? l[ix[n]] : null);
+      const rend = v("rendimento_medio"), saldoM = v("metros_em_estoque"), saldoKg = v("kg_em_estoque");
+      const precoM = v("preco_varejo_m_vista"), precoKg = v("preco_varejo_kg_vista");
+      const dl = el("dl");
+      metricas.forEach(c => dl.append(el("dt", {}, c.rotulo), el("dd", {}, fmt(l[ix[c.nome]], c.formato))));
+      const inM = el("input", { type: "number", min: "0", step: "0.1", placeholder: "metros" });
+      const inKg = el("input", { type: "number", min: "0", step: "0.1", placeholder: "kg" });
+      const res = el("div", { class: "rodape" }, "Digite metros ou quilos para ver a equivalência.");
+      // A venda é cobrada na unidade em que o cliente compra: digitou metros -> R$/m; digitou kg -> R$/kg.
+      const calcular = (metros, kg, unidade) => {
+        const preco = unidade === "M" ? precoM : precoKg;
+        const total = preco === null ? null : (unidade === "M" ? metros : kg) * preco;
+        const falta = metros > saldoM || kg > saldoKg;
+        res.className = "rodape" + (falta ? " aviso" : "");
+        res.textContent = `${NF.decimal.format(metros)} m ≈ ${NF.decimal.format(kg)} kg`
+          + (total !== null ? ` · varejo à vista ≈ ${fmt(total, "moeda")}` : "")
+          + (falta ? " · o rolo não tem tecido suficiente: escolha outro rolo do mesmo grupo." : "");
+      };
+      // Rendimento (m/kg): kg = metros / rendimento; metros = kg × rendimento. Metro ao cm, peso ao grama.
+      inM.oninput = () => { const m = parseFloat(inM.value) || 0, kg = Math.round((m / rend) * 1000) / 1000; inKg.value = ""; calcular(m, kg, "M"); };
+      inKg.oninput = () => { const kg = parseFloat(inKg.value) || 0, m = Math.round(kg * rend * 100) / 100; inM.value = ""; calcular(m, kg, "KG"); };
+      grade.append(el("div", { class: "ficha" },
+        el("div", { class: "cod" }, String(v("codigo_rolo"))),
+        el("div", { class: "grupo" }, outrasDims.map(c => String(l[ix[c.nome]])).join(" · ")),
+        dl,
+        el("div", { class: "calc" },
+          el("label", {}, "Quero", inM, "m"), el("label", {}, "ou", inKg, "kg"), res)));
+    });
+    corpo.append(grade);
+  },
+};
+
+// ------------------------------------------------------------ montagem da tela
+document.getElementById("titulo").textContent = tela.titulo;
+document.getElementById("descricao").textContent =
+  `${tela.descricao ? tela.descricao + " · " : ""}Posição de ${tela.data_referencia}`;
+document.getElementById("json").textContent = JSON.stringify(tela, null, 2);
+const main = document.getElementById("tela");
+for (const w of tela.widgets) {
+  const corpo = el("div");
+  const caixa = el("section", { class: `w l${w.largura}` }, el("h2", {}, w.titulo), corpo);
+  try {
+    const r = RENDERIZADORES[w.tipo];
+    if (!r) corpo.append(el("div", { class: "aviso" }, `Widget '${w.tipo}' não é suportado por este renderizador.`));
+    else if (!w.dados.linhas.length) corpo.append(el("div", { class: "rodape" }, "Sem dados para o filtro."));
+    else r(w, corpo);
+  } catch (e) {
+    corpo.append(el("div", { class: "aviso" }, `Erro ao desenhar: ${e.message}`));
+  }
+  const rodape = `fatos: ${w.fonte.fatos.join(", ")} · ${w.fonte.tempo_ms} ms`
+    + (w.dados.truncado ? " · resultado cortado pelo limite" : "");
+  caixa.append(el("div", { class: "rodape" }, rodape));
+  main.append(caixa);
+}
+</script>
+</body>
+</html>

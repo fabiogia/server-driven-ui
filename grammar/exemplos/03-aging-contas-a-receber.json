@@ -1,0 +1,104 @@
+{
+  "versao": 1,
+  "titulo": "Contas a receber — aging e maiores devedores",
+  "descricao": "Posição da carteira em 01/12/2026: saldo por faixa de atraso, por região e os 10 clientes com maior saldo vencido há mais de 30 dias.",
+  "parametros": {
+    "data_referencia": "2026-12-01"
+  },
+  "consultas": {
+    "resumo": {
+      "metricas": [
+        "saldo_em_aberto",
+        "saldo_vencido",
+        "saldo_a_vencer",
+        "percentual_inadimplencia"
+      ]
+    },
+    "aging": {
+      "metricas": [
+        "saldo_em_aberto",
+        "titulos_vencidos"
+      ],
+      "dimensoes": [
+        "faixa_atraso",
+        "regiao"
+      ],
+      "filtros": [
+        {
+          "dimensao": "faixa_atraso",
+          "operador": "diferente",
+          "valor": "Quitado"
+        }
+      ]
+    },
+    "maiores_devedores": {
+      "metricas": [
+        "saldo_vencido",
+        "titulos_vencidos"
+      ],
+      "dimensoes": [
+        "cliente",
+        "segmento"
+      ],
+      "filtros": [
+        {
+          "dimensao": "faixa_atraso",
+          "operador": "em",
+          "valores": [
+            "31-60 dias",
+            "61-90 dias",
+            "90+ dias"
+          ]
+        }
+      ],
+      "ordenacao": [
+        {
+          "campo": "saldo_vencido",
+          "direcao": "desc"
+        }
+      ],
+      "limite": 10
+    }
+  },
+  "view": {
+    "widgets": [
+      {
+        "tipo": "kpi",
+        "consulta": "resumo",
+        "metrica": "saldo_em_aberto"
+      },
+      {
+        "tipo": "kpi",
+        "consulta": "resumo",
+        "metrica": "saldo_vencido"
+      },
+      {
+        "tipo": "kpi",
+        "consulta": "resumo",
+        "metrica": "saldo_a_vencer"
+      },
+      {
+        "tipo": "kpi",
+        "consulta": "resumo",
+        "metrica": "percentual_inadimplencia"
+      },
+      {
+        "tipo": "barras",
+        "consulta": "aging",
+        "eixo": "faixa_atraso",
+        "series": [
+          "saldo_em_aberto"
+        ],
+        "quebra": "regiao",
+        "empilhar": true,
+        "titulo": "Aging da carteira por região"
+      },
+      {
+        "tipo": "tabela",
+        "consulta": "maiores_devedores",
+        "titulo": "10 maiores devedores (> 30 dias)",
+        "largura": 2
+      }
+    ]
+  }
+}

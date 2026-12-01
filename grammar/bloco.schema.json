@@ -1,0 +1,574 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://exemplo.local/sdui/bloco-consulta.v1.schema.json",
+  "title": "Bloco de consulta — meta-linguagem v1",
+  "description": "Um bloco descreve O QUE consultar, nunca COMO (sem SQL, sem tabelas). Gerado automaticamente a partir de semantic/catalogo.yaml; não edite à mão.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "versao",
+    "titulo",
+    "consultas"
+  ],
+  "properties": {
+    "versao": {
+      "const": 1
+    },
+    "titulo": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 120
+    },
+    "descricao": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "parametros": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "data_referencia": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "O 'hoje' da análise. Padrão: definido no catálogo."
+        }
+      }
+    },
+    "consultas": {
+      "description": "Consultas nomeadas. O id é usado pelos widgets da view.",
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 6,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]{0,39}$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/consulta"
+      }
+    },
+    "view": {
+      "description": "Como mostrar: widgets em uma grade de 4 colunas, na ordem da lista. Sem view, cada consulta vira uma tabela.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "widgets"
+      ],
+      "properties": {
+        "widgets": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": {
+            "$ref": "#/$defs/widget"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "widget": {
+      "description": "O 'tipo' define quais campos o widget aceita.",
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "Número em destaque. A consulta deve ter uma linha só (sem dimensões).",
+          "additionalProperties": false,
+          "required": [
+            "tipo",
+            "consulta",
+            "metrica"
+          ],
+          "properties": {
+            "tipo": {
+              "const": "kpi"
+            },
+            "consulta": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,39}$",
+              "description": "Id de uma consulta do bloco."
+            },
+            "titulo": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "largura": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "metrica": {
+              "$ref": "#/$defs/metrica"
+            },
+            "comparar_com": {
+              "$ref": "#/$defs/metrica",
+              "description": "Mostra o % atingido (ex.: faturamento × meta)."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "description": "Barras horizontais: uma categoria por valor do eixo.",
+          "additionalProperties": false,
+          "required": [
+            "tipo",
+            "consulta",
+            "eixo",
+            "series"
+          ],
+          "properties": {
+            "tipo": {
+              "const": "barras"
+            },
+            "consulta": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,39}$",
+              "description": "Id de uma consulta do bloco."
+            },
+            "titulo": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "largura": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "eixo": {
+              "$ref": "#/$defs/dimensao"
+            },
+            "series": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/metrica"
+              },
+              "minItems": 1,
+              "maxItems": 4,
+              "uniqueItems": true
+            },
+            "quebra": {
+              "$ref": "#/$defs/dimensao",
+              "description": "Uma barra por valor desta dimensão (exige 1 série)."
+            },
+            "cor_por": {
+              "$ref": "#/$defs/dimensao",
+              "description": "Destaca as categorias pela cor desta dimensão."
+            },
+            "empilhar": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        },
+        {
+          "type": "object",
+          "description": "Evolução no tempo. O eixo deve ser uma dimensão de tempo.",
+          "additionalProperties": false,
+          "required": [
+            "tipo",
+            "consulta",
+            "eixo",
+            "series"
+          ],
+          "properties": {
+            "tipo": {
+              "const": "linhas"
+            },
+            "consulta": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,39}$",
+              "description": "Id de uma consulta do bloco."
+            },
+            "titulo": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "largura": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "eixo": {
+              "$ref": "#/$defs/dimensao"
+            },
+            "series": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/metrica"
+              },
+              "minItems": 1,
+              "maxItems": 4,
+              "uniqueItems": true
+            },
+            "quebra": {
+              "$ref": "#/$defs/dimensao",
+              "description": "Uma linha por valor desta dimensão (exige 1 série)."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "description": "Tabela com todas as colunas (ou só as listadas).",
+          "additionalProperties": false,
+          "required": [
+            "tipo",
+            "consulta"
+          ],
+          "properties": {
+            "tipo": {
+              "const": "tabela"
+            },
+            "consulta": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,39}$",
+              "description": "Id de uma consulta do bloco."
+            },
+            "titulo": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "largura": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "colunas": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          }
+        },
+        {
+          "type": "object",
+          "description": "Cartões de rolos para o cliente: saldo, rendimento, preços e calculadora metro <-> kg.",
+          "additionalProperties": false,
+          "required": [
+            "tipo",
+            "consulta"
+          ],
+          "properties": {
+            "tipo": {
+              "const": "ficha_rolo"
+            },
+            "consulta": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,39}$",
+              "description": "Id de uma consulta do bloco."
+            },
+            "titulo": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "largura": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            }
+          }
+        }
+      ]
+    },
+    "metrica": {
+      "enum": [
+        "faturamento",
+        "quantidade_vendas",
+        "ticket_medio",
+        "desconto_concedido",
+        "valor_cancelado",
+        "clientes_compradores",
+        "receita_itens",
+        "custo_mercadoria",
+        "margem_bruta",
+        "margem_percentual",
+        "metros_vendidos",
+        "kg_vendidos",
+        "rolos_atendidos",
+        "preco_medio_unitario",
+        "rolos_em_estoque",
+        "rolos_inteiros",
+        "metros_em_estoque",
+        "kg_em_estoque",
+        "valor_estoque_custo",
+        "rendimento_medio",
+        "preco_atacado_m_vista",
+        "preco_atacado_kg_vista",
+        "preco_varejo_m_vista",
+        "preco_varejo_kg_vista",
+        "valor_compras",
+        "rolos_comprados",
+        "metros_comprados",
+        "kg_comprados",
+        "custo_medio_unitario",
+        "valor_titulos",
+        "saldo_em_aberto",
+        "saldo_vencido",
+        "saldo_a_vencer",
+        "titulos_vencidos",
+        "percentual_inadimplencia",
+        "valor_recebido",
+        "juros_recebidos",
+        "dias_medio_recebimento",
+        "meta_faturamento"
+      ],
+      "description": "Métrica do catálogo semântico."
+    },
+    "dimensao": {
+      "enum": [
+        "dia",
+        "mes",
+        "trimestre",
+        "ano",
+        "filial",
+        "regiao",
+        "uf_filial",
+        "vendedor",
+        "cliente",
+        "segmento",
+        "tipo_pessoa",
+        "uf_cliente",
+        "cidade_cliente",
+        "produto",
+        "codigo_sku",
+        "codigo_rolo",
+        "fornecedor",
+        "categoria",
+        "qualidade",
+        "grupo_venda",
+        "situacao_rolo",
+        "etiqueta",
+        "unidade_entrada",
+        "modalidade",
+        "unidade_venda",
+        "condicao_pagamento",
+        "forma_cobranca",
+        "status_venda",
+        "status_titulo",
+        "faixa_atraso"
+      ],
+      "description": "Dimensão do catálogo semântico."
+    },
+    "consulta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metricas"
+      ],
+      "properties": {
+        "metricas": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/metrica"
+          },
+          "minItems": 1,
+          "maxItems": 6,
+          "uniqueItems": true
+        },
+        "dimensoes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dimensao"
+          },
+          "maxItems": 3,
+          "uniqueItems": true
+        },
+        "filtros": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/filtro"
+          },
+          "maxItems": 10
+        },
+        "periodo": {
+          "$ref": "#/$defs/periodo"
+        },
+        "ordenacao": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "campo"
+            ],
+            "properties": {
+              "campo": {
+                "type": "string",
+                "description": "Uma métrica ou dimensão da própria consulta."
+              },
+              "direcao": {
+                "enum": [
+                  "asc",
+                  "desc"
+                ],
+                "default": "desc"
+              }
+            }
+          }
+        },
+        "limite": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        }
+      }
+    },
+    "filtro": {
+      "description": "Filtro sobre uma dimensão. O formato depende do operador.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "dimensao",
+            "operador",
+            "valor"
+          ],
+          "properties": {
+            "dimensao": {
+              "$ref": "#/$defs/dimensao"
+            },
+            "operador": {
+              "enum": [
+                "igual",
+                "diferente",
+                "contem",
+                "maior",
+                "maior_igual",
+                "menor",
+                "menor_igual"
+              ]
+            },
+            "valor": {
+              "type": [
+                "string",
+                "number"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "dimensao",
+            "operador",
+            "valores"
+          ],
+          "properties": {
+            "dimensao": {
+              "$ref": "#/$defs/dimensao"
+            },
+            "operador": {
+              "enum": [
+                "em",
+                "nao_em"
+              ]
+            },
+            "valores": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 50
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "dimensao",
+            "operador",
+            "de",
+            "ate"
+          ],
+          "properties": {
+            "dimensao": {
+              "$ref": "#/$defs/dimensao"
+            },
+            "operador": {
+              "const": "entre"
+            },
+            "de": {
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            "ate": {
+              "type": [
+                "string",
+                "number"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "periodo": {
+      "description": "Recorte de tempo aplicado à data principal de cada fato.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "tipo",
+            "unidade",
+            "quantidade"
+          ],
+          "properties": {
+            "tipo": {
+              "const": "relativo"
+            },
+            "unidade": {
+              "enum": [
+                "dia",
+                "mes",
+                "ano"
+              ]
+            },
+            "quantidade": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60
+            },
+            "incluir_atual": {
+              "type": "boolean",
+              "default": false,
+              "description": "Inclui o mês/ano corrente (ainda incompleto)."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "tipo",
+            "de",
+            "ate"
+          ],
+          "properties": {
+            "tipo": {
+              "const": "absoluto"
+            },
+            "de": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "ate": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
