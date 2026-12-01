@@ -2,3 +2,25 @@ Para você testar de verdade:
 1. Crie uma chave em https://aistudio.google.com/apikey.
 2. No PowerShell: $env:GEMINI_API_KEY = "sua-chave"
 3. Rode: python -m agent.perguntar "faturamento por segmento de cliente nos últimos 12 meses" --modelo gemini-3.5-flash-lite
+
+---------------
+
+No macOS o Terminal usa o zsh, e o equivalente desse comando é export.
+
+Para usar só na janela atual do Terminal:
+export GEMINI_API_KEY="sua-chave"
+python3 -m agent.perguntar "faturamento por segmento de cliente nos últimos 12 meses" --modelo gemini-3.5-flash-lite
+
+Para não precisar repetir em toda janela nova:
+echo 'export GEMINI_API_KEY="sua-chave"' >> ~/.zshrc
+source ~/.zshrc
+
+Para conferir se a chave está definida, sem mostrá-la na tela:
+[ -n "$GEMINI_API_KEY" ] && echo "definida" || echo "ausente"
+
+Diferenças em relação ao Windows:
+- python3: no Mac o comando costuma ser python3, e não python.
+- Ambiente virtual: é recomendado no Mac. Crie e ative assim:
+python3 -m venv .venv && source .venv/bin/activate
+python3 -m pip install -r requirements.txt
+- Modelo do Gemini: dá para fixá-lo do mesmo jeito: export GEMINI_MODEL="gemini-3.5-flash-lite"

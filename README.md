@@ -103,3 +103,4 @@ Cada pergunta e resposta fica em `docs/conversas/`, um arquivo por interação.
 | [0015](docs/conversas/0015-onde-usar-modelo.md) | Onde usar o parâmetro `--modelo` |
 | [0016](docs/conversas/0016-gitignore.md) | Criação do .gitignore |
 | [0017](docs/conversas/0017-recuperacao-do-projeto-pelo-historico.md) | Recuperação do projeto a partir do histórico da conversa |
+| [0018](docs/conversas/0018-chave-gemini-no-macos.md) | Definir a GEMINI_API_KEY no macOS |
